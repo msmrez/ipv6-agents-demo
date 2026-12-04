@@ -11,6 +11,10 @@ Afterwards anyone can check, without trusting either agent or the service:
 The messages themselves stay with the agents. The service gets each fingerprint, its signature and three
 labels (the agent's name, its address and the kind of step), which it stores encrypted.
 
+![A real run of the demo, from the talk to the checked receipts](demo.gif)
+
+The recording shows a real run, with both agents on one server. The same in full size: [demo.mp4](demo.mp4).
+
 ## Run it
 
 Needs Node 20 or newer.
