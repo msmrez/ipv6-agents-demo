@@ -11,9 +11,15 @@ Afterwards anyone can check, without trusting either agent or the service:
 The messages themselves stay with the agents. The service gets each fingerprint, its signature and three
 labels (the agent's name, its address and the kind of step), which it stores encrypted.
 
-![A real run of the demo, from the talk to the checked receipts](demo.gif)
+![The story of a real run: the talk, the signed records, and the check](story.gif)
 
-The recording shows a real run, with both agents on one server. The same in full size: [demo.mp4](demo.mp4).
+The story in one minute, in plain words, built from a real run with both agents on one server. The same in full size: [story.mp4](story.mp4).
+
+The same run as it looks in the terminal:
+
+![The same run in the terminal, from the talk to the checked receipts](demo.gif)
+
+In full size: [demo.mp4](demo.mp4).
 
 ## Run it
 
