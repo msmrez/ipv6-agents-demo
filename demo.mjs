@@ -9,6 +9,8 @@ import { ProtoWallet, PrivateKey } from "@bsv/sdk";
 const API = "https://timestamped.io/api/v1";
 const API_KEY = process.env.TIMESTAMPED_API_KEY; // without it nothing is sent: the request is only printed
 const PORT = Number(process.env.PORT || 7046);
+const PEER = process.env.PEER; // seller only: the one address allowed to connect; anyone else is dropped
+const STREAM = process.env.STREAM || "ipv6-demo"; // each agent's records go to the stream <STREAM>-<role>
 const OUT = "out";
 const SCRIPT = ["A quote for 100 units, please", "100 units for 120 EUR", "Accepted", "Confirmed"]; // buyer, seller, buyer, seller
 
@@ -89,7 +91,7 @@ async function talk(role, socket) {
       file_hash: fileHash,
       signer: { identity_key: identity, key_id: "1", signature: Buffer.from(signature).toString("hex") },
       metadata: { agent_id: role, ipv6_address: local, action_type: "message_sent" },
-      stream_id: `ipv6-demo-${role}`,
+      stream_id: `${STREAM}-${role}`,
     });
   }
   // observe_source: the service also states, under its own signature, the address this request came from.
@@ -120,7 +122,12 @@ const fail = (error) => { console.error(`stopped: ${error.message}`); process.ex
 const [role, address] = process.argv.slice(2);
 fs.mkdirSync(OUT, { recursive: true });
 if (role === "seller") {
-  const server = net.createServer((socket) => { server.close(); talk("seller", socket).catch(fail); });
+  const server = net.createServer((socket) => {
+    // Checked before anything is signed: a stranger who connects first must not get the seller to sign and record.
+    if (PEER && socket.remoteAddress !== PEER) return socket.destroy();
+    server.close();
+    talk("seller", socket).catch(fail);
+  });
   server.listen({ port: PORT, host: "::", ipv6Only: true }, () => console.log(`seller listens on [::]:${PORT}, IPv6 only`));
 } else if (role === "buyer" && address) {
   const socket = net.connect({ port: PORT, host: address, family: 6 });

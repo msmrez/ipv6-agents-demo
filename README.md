@@ -114,6 +114,14 @@ who stands behind it takes your own knowledge of the key. This demo does not set
 Each agent records what it sent. For a stronger trail, an agent can also record what it received. Records
 cut from the end of a stream show up only against a checkpoint of that stream (section 10.9).
 
-This is a demo: the seller takes one connection and stops. Do not leave it running on an open port.
+This is a demo: the seller takes one connection and stops. Do not leave it running on an open port. If its
+port is open to more than the buyer, start the seller with `PEER=<the buyer's IPv6 address>`: a connection from
+any other address is dropped before anything is signed.
+
+`PORT` changes the port (7046 if not set). `STREAM` changes the name the two logs start with (`ipv6-demo` if
+not set), so a new pair of machines can keep its own logs.
+
+A run of this script on two machines, with its files and a check in the browser, is at
+[timestamped.io/ipv6-demo](https://timestamped.io/ipv6-demo).
 
 The formats are open: [proof-format.md](https://timestamped.io/verifier/proof-format.md), sections 10.11 to 10.16.
