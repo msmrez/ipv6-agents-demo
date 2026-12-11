@@ -5,15 +5,23 @@ with its own key and records the message's fingerprint (SHA-256) at [timestamped
 Afterwards anyone can check, without trusting either agent or the service:
 
 - what was said, in which order, and that nothing was changed since,
-- which key signed each message, and which IPv6 addresses that message names,
+- which key signed each message, and which IPv6 addresses that message names (this check needs the
+  message file),
 - that the record existed by the time of a block on the BSV blockchain.
 
+One more thing is the service's own statement, so it is as good as your trust in the service: the address
+each agent's recording request came from. The service signs it into the receipt.
+
 The messages themselves stay with the agents. The service gets each fingerprint, its signature and three
-labels (the agent's name, its address and the kind of step), which it stores encrypted.
+labels (the agent's name, its address and the kind of step), which it stores encrypted. It also stores the
+address each recording request came from.
 
 ![The story of a real run: the talk, the signed records, and the check](story.gif)
 
 The story in one minute, in plain words, built from a real run with both agents on one server. The same in full size: [story.mp4](story.mp4).
+
+Both recordings show an earlier run. Since then the demo also asks the service for the observed address,
+and the checking tool words some lines differently.
 
 The same run as it looks in the terminal:
 
@@ -45,6 +53,10 @@ export TIMESTAMPED_API_KEY=ts_...
 A record is permanent, and it counts toward your plan's monthly records. Running the same talk again, with the same keys and addresses, does
 not record it twice.
 
+Each agent asks the service to state the address its recording request came from (`observe_source`). The
+demo reaches the service over IPv6 only, so this is the agent's IPv6 address as the service saw it. The request must
+arrive from a public address, or the service refuses it.
+
 ## Check it
 
 The anchor needs a block, which takes from a few minutes to an hour. Then fetch the receipts and check them
@@ -58,12 +70,25 @@ python3 timestamped_verify.py receipt --receipt out/buyer-1.receipt.json --recei
 python3 timestamped_verify.py receipt --receipt out/seller-1.receipt.json --file out/seller-1.json
 ```
 
-The first command checks the buyer's two records as one chain. The second checks that the seller's first
-message is the file that was recorded. The tool reads the block proof from a public explorer and does every
-check itself; it never asks timestamped.io. Until the block is there, it answers `UNCONFIRMED`.
+The first command checks the buyer's two records as one chain: they follow each other with nothing between
+them. The second checks that the seller's first message is the file that was recorded. The tool reads the
+block proof from a public explorer and does every check itself; it never asks timestamped.io. Until the
+block is there, it answers `UNCONFIRMED`.
 
-The tool notes that the service's own signature on a receipt was not checked. To check that too, save the
-public key from https://timestamped.io/api/v1/receipt-key and pass it with `--issuer-key`.
+The agent's signature here is over the message's fingerprint alone. It shows that the key holder signed only
+together with the message file, so the first command does not show who signed and the second does. The tool
+says this itself.
+
+The tool also notes that the service's own signature on a receipt was not checked. To check it, and with it
+the address the service saw, save the service's public key and pass it:
+
+```
+curl -s https://timestamped.io/api/v1/receipt-key | python3 -c "import json,sys; print(json.load(sys.stdin)['public_key_pem'], end='')" > timestamped-key.pem
+python3 timestamped_verify.py receipt --receipt out/seller-1.receipt.json --file out/seller-1.json --issuer-key timestamped-key.pem
+```
+
+The message file names the address the agent used (`from`). The tool prints the address the service saw. On
+a direct connection the two are the same.
 
 To hand a receipt to someone without showing a field:
 
@@ -76,13 +101,18 @@ That hides the field in the receipt only. The message file still says whatever i
 ## What this shows, and what it does not
 
 It shows that the holder of a key signed a message that names two IPv6 addresses, and that this was recorded
-by a certain time. It does not show that the message really travelled between those addresses, or who owns
-the key: an address written into a message is a statement by the sender. Tying a key to an owner takes a
-certificate, or your own knowledge of the key.
+by a certain time. An address written into a message is a statement by the sender.
+
+The observed address shows where the recording request to the service came from, on the service's word. It
+does not show that the message travelled between the two agents. A proxy, gateway or VPN shows as itself,
+and two agents on one server show the same address.
+
+The demo does not show who owns a key. That takes your own knowledge of the key, or a domain that lists it
+(section 10.14). This demo does not set that up.
 
 Each agent records what it sent. For a stronger trail, an agent can also record what it received. Records
 cut from the end of a stream show up only against a checkpoint of that stream (section 10.9).
 
 This is a demo: the seller takes one connection and stops. Do not leave it running on an open port.
 
-The formats are open: [proof-format.md](https://timestamped.io/verifier/proof-format.md), sections 10.11 to 10.13.
+The formats are open: [proof-format.md](https://timestamped.io/verifier/proof-format.md), sections 10.11 to 10.16.

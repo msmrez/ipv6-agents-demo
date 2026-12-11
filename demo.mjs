@@ -92,7 +92,8 @@ async function talk(role, socket) {
       stream_id: `ipv6-demo-${role}`,
     });
   }
-  const body = JSON.stringify({ items, method: "merkle" });
+  // observe_source: the service also states, under its own signature, the address this request came from.
+  const body = JSON.stringify({ items, method: "merkle", observe_source: true });
   if (!API_KEY) {
     console.log(`${role}: no TIMESTAMPED_API_KEY, so nothing was recorded. The request would be:\n${body}`);
     return;
@@ -109,6 +110,8 @@ async function receipts() {
     const role = file.replace(".batch", "");
     const batch = await api("GET", `/timestamp/batch/${fs.readFileSync(`${OUT}/${file}`, "utf8").trim()}`);
     batch.records.forEach((record, i) => fs.writeFileSync(`${OUT}/${role}-${i + 1}.receipt.json`, JSON.stringify(record.receipt, null, 2)));
+    const seen = batch.records[0]?.receipt?.observed?.source_address;
+    if (seen) console.log(`${role}: the service saw the recording request come from ${seen}`);
     console.log(`${role}: ${batch.records.length} receipts saved, batch is ${batch.state}` + (batch.state === "confirmed" ? "" : " (not in a block yet: run this again later)"));
   }
 }
