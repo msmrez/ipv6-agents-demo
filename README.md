@@ -13,8 +13,8 @@ One more thing is the service's own statement, so it is as good as your trust in
 each agent's recording request came from. The service signs it into the receipt.
 
 The messages themselves stay with the agents. The service gets each fingerprint, its signature and three
-labels (the agent's name, its address and the kind of step), which it stores encrypted. It also stores the
-address each recording request came from.
+labels (the agent's name, its address and the kind of step), which it stores encrypted. It also stores, not
+encrypted, the address each recording request came from.
 
 ![The story of a real run: the talk, the signed records, and the check](story.gif)
 
@@ -54,7 +54,7 @@ A record is permanent, and it counts toward your plan's monthly records. Running
 not record it twice.
 
 Each agent asks the service to state the address its recording request came from (`observe_source`). The
-demo reaches the service over IPv6 only, so this is the agent's IPv6 address as the service saw it. The request must
+demo reaches the service over IPv6 only, so this is the IPv6 address the agent's request came from, as the service saw it. The request must
 arrive from a public address, or the service refuses it.
 
 ## Check it
@@ -76,7 +76,7 @@ block proof from a public explorer and does every check itself; it never asks ti
 block is there, it answers `UNCONFIRMED`.
 
 The agent's signature here is over the message's fingerprint alone. It shows that the key holder signed only
-together with the message file, so the first command does not show who signed and the second does. The tool
+together with the message file, so the first command does not show that the key holder signed, and the second does. The tool
 says this itself.
 
 The tool also notes that the service's own signature on a receipt was not checked. To check it, and with it
@@ -87,8 +87,9 @@ curl -s https://timestamped.io/api/v1/receipt-key | python3 -c "import json,sys;
 python3 timestamped_verify.py receipt --receipt out/seller-1.receipt.json --file out/seller-1.json --issuer-key timestamped-key.pem
 ```
 
-The message file names the address the agent used (`from`). The tool prints the address the service saw. On
-a direct connection the two are the same.
+The message file names the address the agent used (`from`). The tool prints the address the service saw. When
+we ran it, the two were the same. They can differ: a host with several IPv6 addresses may reach the
+service from another one, and a proxy, gateway or VPN shows as itself.
 
 To hand a receipt to someone without showing a field:
 
@@ -107,8 +108,8 @@ The observed address shows where the recording request to the service came from,
 does not show that the message travelled between the two agents. A proxy, gateway or VPN shows as itself,
 and two agents on one server show the same address.
 
-The demo does not show who owns a key. That takes your own knowledge of the key, or a domain that lists it
-(section 10.14). This demo does not set that up.
+The demo does not show who owns a key. A domain that lists the key ties it to a web address (section 10.14);
+who stands behind it takes your own knowledge of the key. This demo does not set up a domain list.
 
 Each agent records what it sent. For a stronger trail, an agent can also record what it received. Records
 cut from the end of a stream show up only against a checkpoint of that stream (section 10.9).
