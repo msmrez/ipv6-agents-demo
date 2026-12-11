@@ -43,6 +43,9 @@ The buyer asks for a quote, the seller answers, the buyer accepts, the seller co
 the time, both addresses, the sender's public key and the hash of the message before it. The messages are saved in
 `out/`, next to each agent's key (made on the first run, never sent anywhere).
 
+If you ran an earlier version of this script, delete `out/*.key` first: a key that signs in this form
+should sign nothing else, and the earlier version signed in another form.
+
 Without an API key nothing is recorded: each agent prints the request it would send. To record for real,
 create an API key in your timestamped.io account and set it on both sides:
 
