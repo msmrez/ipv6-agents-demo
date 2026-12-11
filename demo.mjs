@@ -4,7 +4,7 @@ import net from "node:net";
 import https from "node:https";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
-import { ProtoWallet, PrivateKey } from "@bsv/sdk";
+import { PrivateKey, ECDSA, BigNumber } from "@bsv/sdk";
 
 const API = "https://timestamped.io/api/v1";
 const API_KEY = process.env.TIMESTAMPED_API_KEY; // without it nothing is sent: the request is only printed
@@ -15,6 +15,9 @@ const OUT = "out";
 const SCRIPT = ["A quote for 100 units, please", "100 units for 120 EUR", "Accepted", "Confirmed"]; // buyer, seller, buyer, seller
 
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
+// What an agent signs for a record (proof format, section 10.16): not the file hash itself, so the signature
+// stands on its own and cannot be had from a key that signs file hashes.
+const signedDigest = (fileHash) => createHash("sha512").update("timestamped.io/v1/direct-record-signature\n").update(Buffer.from(fileHash, "hex")).digest().subarray(0, 32);
 
 function ownKey(role) {
   const file = `${OUT}/${role}.key`; // the agent's own key: made on the first run, never sent anywhere
@@ -40,7 +43,6 @@ function api(method, path, body, headers = {}) {
 
 async function talk(role, socket) {
   const key = ownKey(role);
-  const wallet = new ProtoWallet(key);
   const identity = key.toPublicKey().toString();
   const sent = [];
   let prev = null; // the hash of the message before, so the talk is one chain
@@ -52,8 +54,9 @@ async function talk(role, socket) {
   const remote = socket.remoteAddress;
 
   const send = (n) => {
-    // The message names both addresses and the sender's key, so the signature below covers them.
-    const line = JSON.stringify({ n, from: local, to: remote, identity_key: identity, prev, text: SCRIPT[n - 1] });
+    // The message names both addresses, the sender's key and the time, so the signature below covers them.
+    // The time also makes every talk a new one: a later run records new messages.
+    const line = JSON.stringify({ n, at: new Date().toISOString(), from: local, to: remote, identity_key: identity, prev, text: SCRIPT[n - 1] });
     fs.writeFileSync(`${OUT}/${role}-${sent.length + 1}.json`, line);
     sent.push(sha256(line));
     prev = sha256(line);
@@ -81,15 +84,11 @@ async function talk(role, socket) {
 
   const items = [];
   for (const fileHash of sent) {
-    const { signature } = await wallet.createSignature({
-      hashToDirectlySign: Array.from(Buffer.from(fileHash, "hex")),
-      protocolID: [1, "timestamped record"],
-      keyID: "1",
-      counterparty: "anyone",
-    });
+    // Signed with the agent's key itself, low S, DER.
+    const signature = ECDSA.sign(new BigNumber(Array.from(signedDigest(fileHash))), key, true).toDER("hex");
     items.push({
       file_hash: fileHash,
-      signer: { identity_key: identity, key_id: "1", signature: Buffer.from(signature).toString("hex") },
+      signer: { identity_key: identity, signature, scheme: "direct" },
       metadata: { agent_id: role, ipv6_address: local, action_type: "message_sent" },
       stream_id: `${STREAM}-${role}`,
     });
@@ -100,7 +99,7 @@ async function talk(role, socket) {
     console.log(`${role}: no TIMESTAMPED_API_KEY, so nothing was recorded. The request would be:\n${body}`);
     return;
   }
-  // The same talk gives the same key, so running it twice never records twice.
+  // The key follows the request, so sending the same request again (a retry) never records twice.
   const batch = await api("POST", "/timestamp/batch", body, { "Idempotency-Key": sha256(body) });
   fs.writeFileSync(`${OUT}/${role}.batch`, batch.batch_id);
   console.log(`${role}: recorded ${batch.size} messages in batch ${batch.batch_id} (${batch.state})`);

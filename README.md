@@ -5,8 +5,8 @@ with its own key and records the message's fingerprint (SHA-256) at [timestamped
 Afterwards anyone can check, without trusting either agent or the service:
 
 - what was said, in which order, and that nothing was changed since,
-- which key signed each message, and which IPv6 addresses that message names (this check needs the
-  message file),
+- which key signed each message's fingerprint, and, with the message file, which IPv6 addresses that
+  message names,
 - that the record existed by the time of a block on the BSV blockchain.
 
 One more thing is the service's own statement, so it is as good as your trust in the service: the address
@@ -21,7 +21,7 @@ encrypted, the address each recording request came from.
 The story in one minute, in plain words, built from a real run with both agents on one server. The same in full size: [story.mp4](story.mp4).
 
 Both recordings show an earlier run. Since then the demo also asks the service for the observed address,
-and the checking tool words some lines differently.
+signs in a different form, and the checking tool words some lines differently.
 
 The same run as it looks in the terminal:
 
@@ -40,7 +40,7 @@ node demo.mjs buyer <seller's IPv6>  # on another, or `::1` on the same one
 ```
 
 The buyer asks for a quote, the seller answers, the buyer accepts, the seller confirms. Each message holds
-both addresses, the sender's public key and the hash of the message before it. The messages are saved in
+the time, both addresses, the sender's public key and the hash of the message before it. The messages are saved in
 `out/`, next to each agent's key (made on the first run, never sent anywhere).
 
 Without an API key nothing is recorded: each agent prints the request it would send. To record for real,
@@ -50,8 +50,8 @@ create an API key in your timestamped.io account and set it on both sides:
 export TIMESTAMPED_API_KEY=ts_...
 ```
 
-A record is permanent, and it counts toward your plan's monthly records. Running the same talk again, with the same keys and addresses, does
-not record it twice.
+A record is permanent, and it counts toward your plan's monthly records. Every run is a new talk with new
+times in its messages, so every run records four new messages.
 
 Each agent asks the service to state the address its recording request came from (`observe_source`). The
 demo reaches the service over IPv6 only, so this is the IPv6 address the agent's request came from, as the service saw it. The request must
@@ -75,9 +75,9 @@ them. The second checks that the seller's first message is the file that was rec
 block proof from a public explorer and does every check itself; it never asks timestamped.io. Until the
 block is there, it answers `UNCONFIRMED`.
 
-The agent's signature here is over the message's fingerprint alone. It shows that the key holder signed only
-together with the message file, so the first command does not show that the key holder signed, and the second does. The tool
-says this itself.
+Each agent signs the fingerprint of its message with its own key (the direct form, section 10.16). The tool
+checks that signature from the receipt alone, in both commands. The second command also shows that the
+message file is the one whose fingerprint was signed and recorded.
 
 The tool also notes that the service's own signature on a receipt was not checked. To check it, and with it
 the address the service saw, save the service's public key and pass it:
@@ -121,7 +121,7 @@ any other address is dropped before anything is signed.
 `PORT` changes the port (7046 if not set). `STREAM` changes the name the two logs start with (`ipv6-demo` if
 not set), so a new pair of machines can keep its own logs.
 
-A run of this script on two machines, with its files and a check in the browser, is at
-[timestamped.io/ipv6-demo](https://timestamped.io/ipv6-demo).
+This script runs once an hour on two machines of ours. The latest run, its files and a check in the browser
+are at [timestamped.io/ipv6-demo](https://timestamped.io/ipv6-demo).
 
 The formats are open: [proof-format.md](https://timestamped.io/verifier/proof-format.md), sections 10.11 to 10.16.
